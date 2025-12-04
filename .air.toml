@@ -1,0 +1,13 @@
+root = "."
+tmp_dir = "tmp"
+
+[build]
+cmd = "go build -o ./tmp/manage ./cmd/manage"
+bin = "./tmp/manage"
+include_ext = ["go", "yaml"]
+exclude_dir = ["tmp", "bin", "deploy"]
+log = "air.log"
+
+[misc]
+clean_on_exit = true
+

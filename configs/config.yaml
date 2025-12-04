@@ -1,0 +1,26 @@
+Server:
+  ManageAddr: ":8090"
+  AppAddr: ":8091"
+JWT:
+  Secret: "lantunzhipin"
+  ExpiresMinutes: 120
+LogLevel: "info"
+
+database:
+  host: 175.178.194.13
+  port: 3306
+  username: root
+  password: lantun2025..
+  database: lantundata
+  charset: utf8mb4
+  max_idle_conns: 10
+  max_open_conns: 100
+  log_mode: true
+
+# Redis配置
+redis:
+  host: 175.178.194.13
+  port: 2887
+  password: ""
+  db: 0
+  pool_size: 10

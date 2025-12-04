@@ -1,0 +1,16 @@
+FROM golang:1.21-alpine AS builder
+WORKDIR /src
+COPY . .
+RUN apk add --no-cache git && \
+    cd ltApi && \
+    go mod tidy && \
+    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /out/manage ./cmd/manage
+
+FROM alpine:3.19
+WORKDIR /app
+COPY --from=builder /out/manage /app/manage
+COPY ltApi/configs/config.yaml /app/configs/config.yaml
+ENV GIN_MODE=release
+EXPOSE 8090
+ENTRYPOINT ["/app/manage"]
+
