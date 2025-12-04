@@ -8,6 +8,7 @@ import (
 
 type Claims struct {
     TenantID string   `json:"tenant_id"`
+    MerchantID string `json:"merchant_id"`
     UID      string   `json:"uid"`
     Roles    []string `json:"roles"`
     DataScope string  `json:"data_scope"`

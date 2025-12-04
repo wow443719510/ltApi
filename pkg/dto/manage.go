@@ -11,6 +11,31 @@ type ManageItem struct {
 	CreatedAt string `json:"created_at"`
 }
 
+type ManageItemResp struct {
+    ID         uint     `json:"id"`
+    Username   string   `json:"username"`
+    RealName   string   `json:"realName"`
+    Mobile     string   `json:"mobile"`
+    Email      string   `json:"email"`
+    DeptID     uint     `json:"deptId"`
+    Status     int      `json:"status"`
+    EmployeeNo string   `json:"employeeNo"`
+    CreatedAt  string   `json:"createdAt"`
+    RoleNames  []string `json:"roleNames"`
+}
+
+type ManageDetailResp struct {
+    ID         uint   `json:"id"`
+    Username   string `json:"username"`
+    RealName   string `json:"realName"`
+    Mobile     string `json:"mobile"`
+    Email      string `json:"email"`
+    DeptID     uint   `json:"deptId"`
+    Status     int    `json:"status"`
+    EmployeeNo string `json:"employeeNo"`
+    RoleId     uint   `json:"roleId"`
+}
+
 type ManageListReq struct {
 	Keyword string `json:"keyword"`
 	DeptID  uint   `json:"dept_id"`

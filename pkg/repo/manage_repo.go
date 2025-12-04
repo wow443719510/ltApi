@@ -50,3 +50,12 @@ func DeleteManage(ids []uint) error {
     if len(ids) == 0 { return nil }
     return g.Where("id IN ?", ids).Delete(&model.Manage{}).Error
 }
+
+func GetManageByUsername(username string) (*model.Manage, error) {
+    g := infra.DB()
+    if g == nil { return nil, gorm.ErrInvalidDB }
+    var m model.Manage
+    err := g.Where("username = ?", username).First(&m).Error
+    if err != nil { return nil, err }
+    return &m, nil
+}

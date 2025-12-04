@@ -10,23 +10,24 @@ import (
 func Tenant(cfg *config.Config) gin.HandlerFunc {
     return func(c *gin.Context) {
         token := c.GetHeader("Authorization")
-        var tenant string
+        var merchant string
         if token != "" {
             if strings.HasPrefix(token, "Bearer ") {
                 token = strings.TrimPrefix(token, "Bearer ")
             }
             cl, err := auth.ParseToken(cfg, token)
             if err == nil {
-                tenant = cl.TenantID
+                if cl.MerchantID != "" { merchant = cl.MerchantID } else { merchant = cl.TenantID }
             }
         }
-        if tenant == "" {
-            tenant = c.GetHeader("X-Tenant-Id")
+        if merchant == "" {
+            merchant = c.GetHeader("X-Merchant-Id")
+            if merchant == "" { merchant = c.GetHeader("X-Tenant-Id") }
         }
-        if tenant != "" {
-            c.Set("tenant_id", tenant)
+        if merchant != "" {
+            c.Set("merchant_id", merchant)
+            c.Set("tenant_id", merchant)
         }
         c.Next()
     }
 }
-

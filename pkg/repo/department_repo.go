@@ -48,3 +48,12 @@ func DeleteDepartment(ids []uint) error {
     if len(ids) == 0 { return nil }
     return g.Where("id IN ?", ids).Delete(&model.Department{}).Error
 }
+
+func AllDepartments() ([]model.Department, error) {
+    g := infra.DB()
+    if g == nil { return nil, gorm.ErrInvalidDB }
+    var rows []model.Department
+    if !g.Migrator().HasTable("lt_department") { return []model.Department{}, nil }
+    if err := g.Model(&model.Department{}).Order("id ASC").Find(&rows).Error; err != nil { return nil, err }
+    return rows, nil
+}

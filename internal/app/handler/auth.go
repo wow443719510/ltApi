@@ -5,6 +5,7 @@ import (
     "ltApi/pkg/common/auth"
     "ltApi/pkg/common/response"
     "ltApi/pkg/dto"
+    "net/http"
     "github.com/gin-gonic/gin"
 )
 
@@ -19,10 +20,7 @@ func MiniLogin(cfg *config.Config) gin.HandlerFunc {
             DataScope: "self",
         }
         token, err := auth.CreateToken(cfg, cl)
-        if err != nil {
-            response.Error(c, 1, "token_error")
-            return
-        }
-        response.OK(c, dto.AuthToken{Token: token})
+        if err != nil { response.Fail(c, 1, "token_error"); return }
+        response.Response(c, http.StatusOK, 0, "ok", dto.AuthToken{Token: token})
     }
 }
