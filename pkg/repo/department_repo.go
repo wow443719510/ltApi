@@ -39,7 +39,7 @@ func SaveDepartment(m *model.Department) error {
     g := infra.DB()
     if g == nil { return gorm.ErrInvalidDB }
     if m.ID == 0 { return g.Create(m).Error }
-    return g.Model(&model.Department{}).Where("id = ?", m.ID).Updates(m).Error
+    return g.Model(&model.Department{}).Where("id = ?", m.ID).Select("*").Updates(m).Error
 }
 
 func DeleteDepartment(ids []uint) error {

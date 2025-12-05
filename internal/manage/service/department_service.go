@@ -45,13 +45,22 @@ func (s *defaultDepartmentService) Delete(req dto.DepartmentDeleteReq) error {
 func (s *defaultDepartmentService) Tree() ([]dto.DepartmentNode, error) {
     rows, err := repo.AllDepartments()
     if err != nil { return nil, err }
+    leaderIDs := make([]uint, 0, len(rows))
+    seenLeader := map[uint]struct{}{}
+    for _, d := range rows { if d.LeaderID > 0 { if _, ok := seenLeader[d.LeaderID]; !ok { seenLeader[d.LeaderID] = struct{}{}; leaderIDs = append(leaderIDs, d.LeaderID) } } }
+    leaderNames := map[uint]string{}
+    if len(leaderIDs) > 0 {
+        names, _ := repo.ManageRealNamesByIDs(leaderIDs)
+        leaderNames = names
+    }
     byParent := map[uint][]model.Department{}
     for _, d := range rows { byParent[d.ParentID] = append(byParent[d.ParentID], d) }
     var mk func(uint) []dto.DepartmentNode
     mk = func(pid uint) []dto.DepartmentNode {
         out := []dto.DepartmentNode{}
         for _, d := range byParent[pid] {
-            n := dto.DepartmentNode{ID: d.ID, Name: d.Name, ParentID: d.ParentID, Status: d.Status}
+            n := dto.DepartmentNode{ID: d.ID, Name: d.Name, ParentID: d.ParentID, Status: d.Status, Code: d.Code, Type: d.Type, LeaderID: d.LeaderID, Sort: d.Sort}
+            if d.LeaderID > 0 { if v, ok := leaderNames[d.LeaderID]; ok { n.LeaderName = v } }
             n.Children = mk(d.ID)
             out = append(out, n)
         }

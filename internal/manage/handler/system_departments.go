@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"ltApi/internal/manage/service"
 	"ltApi/pkg/common/conv"
 	"ltApi/pkg/common/response"
 	"ltApi/pkg/dto"
@@ -17,45 +18,26 @@ func SystemDepartmentList() gin.HandlerFunc {
 		_ = c.ShouldBindJSON(&in)
 		in.Normalize()
 		limit, offset := in.LimitOffset()
-		rows, total, err := repo.ListDepartment(repo.DepartmentQuery{Keyword: in.Keyword, ParentID: in.ParentID, Status: in.Status, Limit: limit, Offset: offset})
+		svc := service.NewDepartmentService()
+		list, total, err := svc.List(dto.DepartmentListReq{Keyword: in.Keyword, ParentID: in.ParentID, Status: in.Status, Limit: limit, Offset: offset})
 		if err != nil {
 			response.Fail(c, 1, "query_failed")
 			return
 		}
-		list := make([]dto.DepartmentItem, 0, len(rows))
-		_ = conv.Scan(&list, &rows)
-		data := model.PageRes{Data: list, Total: total}
+		data := model.PageRes{Data: list, Total: int64(total)}
 		response.Response(c, http.StatusOK, 0, "ok", data)
 	}
 }
 
 func SystemDepartmentTree() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		var in struct {
-			ParentId uint `json:"parentId"`
-		}
-		_ = c.ShouldBindJSON(&in)
-		rows, err := repo.AllDepartments()
+		svc := service.NewDepartmentService()
+		nodes, err := svc.Tree()
 		if err != nil {
 			response.Fail(c, 1, "query_failed")
 			return
 		}
-		byParent := map[uint][]model.Department{}
-		for _, d := range rows {
-			byParent[d.ParentID] = append(byParent[d.ParentID], d)
-		}
-		var mk func(uint) []dto.DepartmentNode
-		mk = func(pid uint) []dto.DepartmentNode {
-			out := []dto.DepartmentNode{}
-			for _, d := range byParent[pid] {
-				n := dto.DepartmentNode{ID: d.ID, Name: d.Name, ParentID: d.ParentID, Status: d.Status}
-				n.Children = mk(d.ID)
-				out = append(out, n)
-			}
-			return out
-		}
-		start := in.ParentId
-		response.Response(c, http.StatusOK, 0, "ok", gin.H{"list": mk(start)})
+		response.Response(c, http.StatusOK, 0, "ok", gin.H{"list": nodes})
 	}
 }
 
@@ -87,13 +69,21 @@ func SystemDepartmentCreate() gin.HandlerFunc {
 			response.Fail(c, 1, "invalid_param")
 			return
 		}
-		m := &model.Department{ID: 0, Name: req.Name, ParentID: req.ParentID, Status: req.Status, Remark: req.Remark}
-		if err := repo.SaveDepartment(m); err != nil {
-			response.Fail(c, 1, "save_failed")
+		if req.ParentID == 0 {
+			var extra struct {
+				ParentId uint `json:"parentId"`
+			}
+			_ = c.ShouldBindJSON(&extra)
+			if extra.ParentId > 0 {
+				req.ParentID = extra.ParentId
+			}
+		}
+		svc := service.NewDepartmentService()
+		out, err := svc.Save(req)
+		if err != nil {
+			response.Fail(c, 1, err.Error())
 			return
 		}
-		var out dto.DepartmentItem
-		_ = conv.Struct(&out, m)
 		response.Response(c, http.StatusOK, 0, "ok", out)
 	}
 }
@@ -105,13 +95,21 @@ func SystemDepartmentUpdate() gin.HandlerFunc {
 			response.Fail(c, 1, "invalid_param")
 			return
 		}
-		m := &model.Department{ID: req.ID, Name: req.Name, ParentID: req.ParentID, Status: req.Status, Remark: req.Remark}
-		if err := repo.SaveDepartment(m); err != nil {
-			response.Fail(c, 1, "save_failed")
+		if req.ParentID == 0 {
+			var extra struct {
+				ParentId uint `json:"parentId"`
+			}
+			_ = c.ShouldBindJSON(&extra)
+			if extra.ParentId > 0 {
+				req.ParentID = extra.ParentId
+			}
+		}
+		svc := service.NewDepartmentService()
+		out, err := svc.Save(req)
+		if err != nil {
+			response.Fail(c, 1, err.Error())
 			return
 		}
-		var out dto.DepartmentItem
-		_ = conv.Struct(&out, m)
 		response.Response(c, http.StatusOK, 0, "ok", out)
 	}
 }

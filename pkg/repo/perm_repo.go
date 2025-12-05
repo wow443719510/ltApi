@@ -244,9 +244,13 @@ func PermIDsByRole(roleID uint) ([]uint, error) {
 	if g == nil {
 		return nil, gorm.ErrInvalidDB
 	}
+	col := permColumn()
 	var ids []uint
-	if err := g.Model(&model.RolePerm{}).Where("role_id = ?", roleID).Pluck("perm_id", &ids).Error; err != nil {
+	if err := g.Model(&model.RolePerm{}).Where("role_id = ?", roleID).Pluck(col, &ids).Error; err != nil {
 		return nil, err
+	}
+	if len(ids) == 0 {
+		ids = []uint{}
 	}
 	return ids, nil
 }
@@ -263,16 +267,31 @@ func AssignRolePerm(roleID uint, permIDs []uint) error {
 		if len(permIDs) == 0 {
 			return nil
 		}
-		items := make([]model.RolePerm, 0, len(permIDs))
+		col := permColumn()
+		rows := make([]map[string]any, 0, len(permIDs))
 		for _, pid := range permIDs {
-			items = append(items, model.RolePerm{RoleID: roleID, PermID: pid})
+			rows = append(rows, map[string]any{"role_id": roleID, col: pid})
 		}
-		if err := tx.Create(&items).Error; err != nil {
+		if err := tx.Table("lt_role_permission").Create(&rows).Error; err != nil {
 			return err
 		}
 		_ = ClearPermCache()
 		return nil
 	})
+}
+
+func permColumn() string {
+	g := infra.DB()
+	if g == nil {
+		return "permission_id"
+	}
+	if g.Migrator().HasColumn(&model.RolePerm{}, "permission_id") {
+		return "permission_id"
+	}
+	if g.Migrator().HasColumn(&model.RolePerm{}, "perm_id") {
+		return "perm_id"
+	}
+	return "permission_id"
 }
 
 func ClearPermCache() error {

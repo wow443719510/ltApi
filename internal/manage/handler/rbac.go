@@ -11,9 +11,19 @@ import (
 
 func RolePermAssign() gin.HandlerFunc {
     return func(c *gin.Context) {
-        var req dto.RolePermAssignReq
-        if err := c.ShouldBindJSON(&req); err != nil { response.Fail(c, 1, "invalid_param"); return }
-        if req.RoleID == 0 { response.Fail(c, 1, "invalid_param"); return }
+        var in struct {
+            RoleID        uint   `json:"role_id"`
+            PermIDs       []uint `json:"perm_ids"`
+            ID            uint   `json:"id"`
+            PermissionIds []uint `json:"permissionIds"`
+        }
+        if err := c.ShouldBindJSON(&in); err != nil { response.Fail(c, 1, "invalid_param"); return }
+        rid := in.ID
+        if rid == 0 { rid = in.RoleID }
+        perms := in.PermissionIds
+        if len(perms) == 0 { perms = in.PermIDs }
+        if rid == 0 { response.Fail(c, 1, "invalid_param"); return }
+        req := dto.RolePermAssignReq{RoleID: rid, PermIDs: perms}
         svc := service.NewRoleService()
         if err := svc.AssignPerms(req); err != nil { response.Fail(c, 1, "assign_failed"); return }
         response.Success(c)

@@ -25,6 +25,21 @@ func SystemRoleList() gin.HandlerFunc {
 		}
 		list := make([]dto.RoleItem, 0, len(rows))
 		_ = conv.Scan(&list, &rows)
+		for i := range list {
+			ids, _ := repo.PermIDsByRole(list[i].ID)
+			if len(ids) == 0 && list[i].Code == "admin" {
+				if perms, err := repo.AllPerms(); err == nil && len(perms) > 0 {
+					ids = make([]uint, 0, len(perms))
+					for _, p := range perms {
+						ids = append(ids, p.ID)
+					}
+				}
+			}
+			if len(ids) == 0 {
+				ids = []uint{}
+			}
+			list[i].PermissionIds = ids
+		}
 		data := model.PageRes{Data: list, Total: total}
 		response.Response(c, http.StatusOK, 0, "ok", &data)
 	}
@@ -60,6 +75,19 @@ func SystemRoleDetail() gin.HandlerFunc {
 		}
 		var out dto.RoleItem
 		_ = conv.Struct(&out, m)
+		ids, _ := repo.PermIDsByRole(out.ID)
+		if len(ids) == 0 && out.Code == "admin" {
+			if perms, err := repo.AllPerms(); err == nil && len(perms) > 0 {
+				ids = make([]uint, 0, len(perms))
+				for _, p := range perms {
+					ids = append(ids, p.ID)
+				}
+			}
+		}
+		if len(ids) == 0 {
+			ids = []uint{}
+		}
+		out.PermissionIds = ids
 		response.Response(c, http.StatusOK, 0, "ok", out)
 	}
 }
@@ -71,7 +99,7 @@ func SystemRoleCreate() gin.HandlerFunc {
 			response.Fail(c, 1, "invalid_param")
 			return
 		}
-		m := &model.Role{ID: 0, Name: req.Name, Code: req.Code, Status: req.Status, Remark: req.Remark}
+		m := &model.Role{ID: 0, Name: req.Name, Code: req.Code, Status: req.Status, Remark: req.Remark, DataScope: req.DataScope}
 		if err := repo.SaveRole(m); err != nil {
 			response.Fail(c, 1, "save_failed")
 			return
@@ -84,18 +112,40 @@ func SystemRoleCreate() gin.HandlerFunc {
 
 func SystemRoleUpdate() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		var req dto.RoleSaveReq
-		if err := c.ShouldBindJSON(&req); err != nil {
+		var in struct {
+			dto.RoleSaveReq
+			PermissionIds []uint `json:"permissionIds"`
+		}
+		if err := c.ShouldBindJSON(&in); err != nil {
 			response.Fail(c, 1, "invalid_param")
 			return
 		}
-		m := &model.Role{ID: req.ID, Name: req.Name, Code: req.Code, Status: req.Status, Remark: req.Remark}
+		m := &model.Role{ID: in.RoleSaveReq.ID, Name: in.RoleSaveReq.Name, Code: in.RoleSaveReq.Code, Status: in.RoleSaveReq.Status, Remark: in.RoleSaveReq.Remark, DataScope: in.RoleSaveReq.DataScope}
 		if err := repo.SaveRole(m); err != nil {
 			response.Fail(c, 1, "save_failed")
 			return
 		}
+		if len(in.PermissionIds) > 0 {
+			if err := repo.AssignRolePerm(m.ID, in.PermissionIds); err != nil {
+				response.Fail(c, 1, "assign_failed")
+				return
+			}
+		}
 		var out dto.RoleItem
 		_ = conv.Struct(&out, m)
+		ids, _ := repo.PermIDsByRole(out.ID)
+		if len(ids) == 0 && out.Code == "admin" {
+			if perms, err := repo.AllPerms(); err == nil && len(perms) > 0 {
+				ids = make([]uint, 0, len(perms))
+				for _, p := range perms {
+					ids = append(ids, p.ID)
+				}
+			}
+		}
+		if len(ids) == 0 {
+			ids = []uint{}
+		}
+		out.PermissionIds = ids
 		response.Response(c, http.StatusOK, 0, "ok", out)
 	}
 }
